@@ -32,6 +32,19 @@ APIが安定し外部(PyMaiML等のSDK)からの利用に耐えると判断し�
 
 ## [Unreleased]
 
+## [1.1.0] - 未定（PyMaiML 2.0.0 と同時リリース）
+
+### Added
+
+- `XsdDateTime`: Python の `datetime` で表せない xs:dateTime（年が 1〜9999 の
+  範囲外。例: `-0001-01-01T00:00:00`、`12026-01-01T00:00:00`）を表す値クラスを
+  追加しました。字句（`lexical`）と各成分を持つ不変オブジェクトで、
+  `to_datetime()` で範囲内なら `datetime` に変換できます。
+- `DateTimeType` / `DateTimeListType` / `ContentDateTimeListType` が、
+  `datetime` に加えて `XsdDateTime` を受け付けるようにしました。`datetime` で
+  表せる値は従来どおり `datetime` を使います（後方互換）。
+  あわせて型ヒントを `Union[datetime, XsdDateTime]` に更新しました。
+
 ## [1.0.0] - 2026-09-15
 
 - **正式リリース(`1.0.0`)としてバージョニングポリシーを確定しました。**
