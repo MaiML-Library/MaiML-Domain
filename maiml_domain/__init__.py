@@ -18,7 +18,7 @@ from .root import *
 __all__ = [
     # simple_types
     "Uuid", "IsoLanguageName", "DecimalFormatString", "FloatFormatString",
-    "IntegerFormatString", "DateTimeFormatString",
+    "IntegerFormatString", "DateTimeFormatString", "XsdDateTime",
     # core
     "HashType", "InsertionType", "EncryptionType", "HasIdAttributeType",
     "SimpleObjectType", "ReferenceObjectType", "TripleObjectType",

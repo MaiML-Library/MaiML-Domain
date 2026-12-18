@@ -19,10 +19,10 @@ from __future__ import annotations
 from abc import ABC
 from datetime import datetime
 from decimal import Decimal
-from typing import Any, List, Optional
+from typing import Any, List, Optional, Union
 
 from .core import EncryptionType, _StrictAttributesMixin
-from .simple_types import UUID_PATTERN, NCNAME_PATTERN, LANGUAGE_TAG_PATTERN
+from .simple_types import UUID_PATTERN, NCNAME_PATTERN, LANGUAGE_TAG_PATTERN, XsdDateTime
 
 
 # ---------------------------------------------------------------------------
@@ -307,10 +307,14 @@ class QualifiedNameType(_ScalarPropertyBase):
 
 
 class DateTimeType(_ScalarPropertyBase):
-    """Property: xs:dateTime scalar (nillable). Optional formatString attribute."""
-    _value_types = (datetime,)
+    """Property: xs:dateTime scalar (nillable). Optional formatString attribute.
 
-    def __init__(self, key: str, value: Optional[datetime] = None,
+    value is a ``datetime``, or an ``XsdDateTime`` for an xs:dateTime that
+    datetime cannot represent (year outside 1..9999).
+    """
+    _value_types = (datetime, XsdDateTime)
+
+    def __init__(self, key: str, value: Optional[Union[datetime, XsdDateTime]] = None,
                  description: Optional[str] = None,
                  uncertainties: Optional[list] = None,
                  properties: Optional[list] = None,
@@ -526,10 +530,14 @@ class QualifiedNameListType(_PropertyListBase):
 
 
 class DateTimeListType(_PropertyListBase):
-    """Property: list of xs:dateTime. Optional formatString."""
-    _value_types = (datetime,)
+    """Property: list of xs:dateTime. Optional formatString.
 
-    def __init__(self, key: str, values: Optional[list] = None,
+    Each element is a ``datetime``, or an ``XsdDateTime`` for an xs:dateTime
+    that datetime cannot represent (year outside 1..9999).
+    """
+    _value_types = (datetime, XsdDateTime)
+
+    def __init__(self, key: str, values: Optional[List[Union[datetime, XsdDateTime]]] = None,
                  description: Optional[str] = None,
                  uncertainties: Optional[list] = None,
                  properties: Optional[list] = None,
@@ -735,10 +743,14 @@ class ContentQualifiedNameListType(_ContentListBase):
 
 
 class ContentDateTimeListType(_ContentListBase):
-    """Content: list of xs:dateTime. Optional formatString."""
-    _value_types = (datetime,)
+    """Content: list of xs:dateTime. Optional formatString.
 
-    def __init__(self, key: str, values: Optional[list] = None,
+    Each element is a ``datetime``, or an ``XsdDateTime`` for an xs:dateTime
+    that datetime cannot represent (year outside 1..9999).
+    """
+    _value_types = (datetime, XsdDateTime)
+
+    def __init__(self, key: str, values: Optional[List[Union[datetime, XsdDateTime]]] = None,
                  description: Optional[str] = None,
                  uncertainties: Optional[list] = None,
                  properties: Optional[list] = None,

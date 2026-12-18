@@ -118,8 +118,91 @@ class DateTimeFormatString(str):
         return super().__new__(cls, value)
 
 
+class XsdDateTime:
+    """
+    xs:dateTime value that Python's datetime cannot represent.
+
+    xs:dateTime (XML Schema 1.0) allows years outside 1..9999 -- negative
+    years (``-0001-01-01T00:00:00``) and years with more than four digits
+    (``12026-01-01T00:00:00``) -- which ``datetime.datetime`` rejects. Use
+    this class for such values; every value datetime CAN represent should
+    keep using ``datetime`` (DateTimeType/DateTimeListType/
+    ContentDateTimeListType accept both).
+
+    The value is held as its validated lexical form (``lexical``) plus the
+    parsed components. Equality compares the lexical form. ``to_datetime()``
+    converts to ``datetime`` when the year is 1..9999, otherwise raises
+    ValueError.
+    """
+
+    # XML Schema 1.0 xs:dateTime lexical space (year 0000 is not allowed).
+    _PATTERN = re.compile(
+        r"^(?P<year>-?(?:[1-9][0-9]{3,}|0[0-9]{3}))-(?P<month>[0-9]{2})-(?P<day>[0-9]{2})"
+        r"T(?P<hour>[0-9]{2}):(?P<minute>[0-9]{2}):(?P<second>[0-9]{2})(?P<fraction>\.[0-9]+)?"
+        r"(?P<tz>Z|[+-][0-9]{2}:[0-9]{2})?$"
+    )
+    __slots__ = ("lexical", "year", "month", "day", "hour", "minute", "second", "fraction", "tz")
+
+    def __init__(self, lexical: str):
+        m = self._PATTERN.match(lexical or "")
+        if not m or int(m.group("year")) == 0:
+            raise ValueError(f"Invalid xs:dateTime lexical form: {lexical!r}")
+        g = m.groupdict()
+        month, day = int(g["month"]), int(g["day"])
+        hour, minute, second = int(g["hour"]), int(g["minute"]), int(g["second"])
+        if not 1 <= month <= 12 or not 1 <= day <= 31:
+            raise ValueError(f"Invalid xs:dateTime month/day: {lexical!r}")
+        if hour == 24:
+            if minute or second or (g["fraction"] and int(g["fraction"][1:])):
+                raise ValueError(f"Invalid xs:dateTime: 24:00:00 only: {lexical!r}")
+        elif hour > 23 or minute > 59 or second > 59:
+            raise ValueError(f"Invalid xs:dateTime time of day: {lexical!r}")
+        for name, value in (("lexical", lexical), ("year", int(g["year"])), ("month", month),
+                            ("day", day), ("hour", hour), ("minute", minute), ("second", second),
+                            ("fraction", g["fraction"] or ""), ("tz", g["tz"])):
+            object.__setattr__(self, name, value)
+
+    def __setattr__(self, name, value):
+        raise AttributeError("XsdDateTime is immutable")
+
+    def __eq__(self, other):
+        return isinstance(other, XsdDateTime) and other.lexical == self.lexical
+
+    def __hash__(self):
+        return hash(("XsdDateTime", self.lexical))
+
+    def __str__(self):
+        return self.lexical
+
+    def __repr__(self):
+        return f"XsdDateTime({self.lexical!r})"
+
+    def __deepcopy__(self, memo):
+        return self
+
+    def __copy__(self):
+        return self
+
+    def to_datetime(self):
+        """Convert to datetime.datetime (year 1..9999 only)."""
+        from datetime import datetime, timedelta, timezone
+
+        if not 1 <= self.year <= 9999:
+            raise ValueError(f"Python datetime cannot represent year {self.year}: {self.lexical!r}")
+        tzinfo = None
+        if self.tz == "Z":
+            tzinfo = timezone.utc
+        elif self.tz:
+            sign = -1 if self.tz[0] == "-" else 1
+            tzinfo = timezone(sign * timedelta(hours=int(self.tz[1:3]), minutes=int(self.tz[4:6])))
+        micro = int((self.fraction[1:] + "000000")[:6]) if self.fraction else 0
+        hour, extra = (0, timedelta(days=1)) if self.hour == 24 else (self.hour, timedelta(0))
+        return datetime(self.year, self.month, self.day, hour, self.minute, self.second,
+                        micro, tzinfo=tzinfo) + extra
+
+
 __all__ = [
     "Uuid", "IsoLanguageName", "DecimalFormatString",
     "FloatFormatString", "IntegerFormatString", "DateTimeFormatString",
-    "NCNAME_PATTERN", "LANGUAGE_TAG_PATTERN",
+    "XsdDateTime", "NCNAME_PATTERN", "LANGUAGE_TAG_PATTERN",
 ]
